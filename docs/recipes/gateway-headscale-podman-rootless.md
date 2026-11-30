@@ -359,6 +359,7 @@ Para verificação rápida desses requisitos, execute o script de preparação d
 ```bash
 ./deploy/scripts/prepare-rootless-host.sh --check
 ```
+
 Um exemplo de relatório é apresentado à seguir, em um sistema RHEL 9.8 em sua configuração padrão:
 
 ```bash
@@ -968,6 +969,7 @@ Carregue as constantes aprovadas:
 
 ```bash
 source "$HOME/.config/gateway-vpn/load-env.sh"
+gateway_config_dir="$HOME/.config/gateway-vpn"
 ```
 
 Obtenha `fullchain.pem` e `privkey.pem` por processo aprovado. A receita [gateway-tls.md](gateway-tls.md) produz os arquivos de TLS do host, mas a chave pode ser root-only; não copie por um caminho que o usuário não possa ler, não relaxe a permissão de origem e não passe a chave em argumentos. A infraestrutura deve entregar o par a uma área de staging legível somente pela conta rootless, por canal seguro. Use o `TLS_STAGE` definido na seção Pré-requisitos e variáveis. Preserve a chave em `0600`; o certificado público pode usar `0644`.
