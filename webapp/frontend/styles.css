@@ -631,6 +631,15 @@ h1 {
   border-top-color: var(--blue-warm-vivid-80);
 }
 
+.table-column-heading-static {
+  cursor: default;
+}
+
+.br-table th > .table-column-heading-static:not(:disabled):not(:disabled):hover,
+.br-table th > .table-column-heading-static:not(:disabled):not(:disabled):active {
+  background-image: none;
+}
+
 @media (min-width: 768px) {
   th[aria-sort="ascending"],
   th[aria-sort="descending"] {
