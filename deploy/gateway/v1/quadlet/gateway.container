@@ -1,9 +1,5 @@
 [Unit]
 Description=Headscale and Tailscale development Gateway
-After=network-online.target
-Requires=gateway-vpn-return-route.service
-After=gateway-vpn-return-route.service
-Wants=network-online.target
 
 [Container]
 ContainerName=gateway
@@ -13,10 +9,11 @@ HealthInterval=30s
 HealthTimeout=5s
 HealthStartPeriod=5s
 HealthRetries=3
-Network=podman
+Network=gateway-vpn
 NetworkAlias=dev-gateway.dev.anatel
 IP=CHANGE_ME_GATEWAY_IPV4
 PublishPort=443:443/tcp
+Environment=SSL_CERT_FILE=/etc/gateway-vpn/tls/ca-bundle.pem
 AddCapability=NET_ADMIN
 AddDevice=/dev/net/tun:/dev/net/tun
 Sysctl=net.ipv4.ip_forward=1

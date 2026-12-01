@@ -392,6 +392,8 @@ SELinux runtime: reboot required (mode=Enforcing).
 SELinux runtime mode is Enforcing; reboot required to complete
 ```
 
+Conforme indicado no relatório, é necessário reiniciar o sistema para aplicar as alterações do SELinux.
+
 <div>
   <a href="#top" title="De volta ao topo da página">
     <picture>
@@ -775,6 +777,8 @@ headscale_candidate_config="$headplane_candidate_dir/headscale.yaml"
 nginx_candidate_config="$headplane_candidate_dir/nginx.conf"
 ```
 
+`headplane_candidate_dir` é definido pelo script `deploy/scripts/prepare-headplane-candidate.sh` e aponta para um diretório temporário definido como: `/tmp/gateway-vpn.<SHORT_BASE62>`.
+
 Copie as demais configurações para o mesmo staging:
 
 ```bash
@@ -1040,7 +1044,7 @@ A imagem cria `headscale` UID/GID `20001` e `headplane` UID/GID `20002`; `entryp
 
 A receita rootful instala as configurações não secretas como `root:root` modo `0644`, o certificado público como `root:root` modo `0644`, a chave TLS como `root:root` modo `0600` e o cookie secret como `root:20002` modo `0440`. Use o mapeamento rootless equivalente: arquivos de configuração e certificado legíveis em `0644`, propriedade interna `0:0`; chave TLS restrita a `0:0` modo `0600`; cookie secret restrito a `20002:20002` modo `0400`. Assim Headplane UID `20002` também pode ler a configuração Headscale referenciada por seu próprio YAML.
 
-O volume nomeado `gateway-headscale-data` persiste o banco e a chave Noise. Ele mascara o diretório da imagem; por isso, atribua o volume a Headscale UID/GID `20001` antes de iniciar o Gateway.
+O volume nomeado `gateway-headscale-data` persiste o banco e a chave Noise. Ele mascara o diretório da imagem; por isso, atribua o volume a Headscale UID/GID `20001` antes de iniciar o Gateway. Headscale cria `noise_private.key` automaticamente no primeiro start, usando o caminho definido em `headscale.yaml`. Se o volume já contém a chave, este passo corrige também sua propriedade.
 
 > **Atenção:** Se o volume já contém dados, pare `gateway.service` e faça backup verificado antes de alterar ownership. Não remova o volume.
 
@@ -1180,84 +1184,47 @@ Carregue as constantes aprovadas:
 source "$HOME/.config/gateway-vpn/load-env.sh"
 ```
 
-Como `<GATEWAY_USER>`, copie o Quadlet versionado para `~/.config/containers/systemd/` depois de confirmar que o destino não existe. Altere somente a cópia do usuário; não altere `deploy/`.
+Como `<GATEWAY_USER>`, copie o Quadlet versionado para `~/.config/containers/systemd/` depois de confirmar que o destino não existe. O arquivo em `deploy/` permanece como template canônico da alternativa rootful; adapte somente a cópia do usuário.
 
 ```bash
 GATEWAY_HOME=$(getent passwd "$GATEWAY_USER" | cut -d: -f6)
-[[ -n "$GATEWAY_HOME" && ! -e "$HOME/.config/containers/systemd/gateway.container" && ! -L "$HOME/.config/containers/systemd/gateway.container" ]] || { printf "Home inválida ou destino existente.\n" >&2; exit 1; }
-install -m 0644 deploy/gateway/v1/quadlet/gateway.container "$HOME/.config/containers/systemd/gateway.container"
+gateway_quadlet="$HOME/.config/containers/systemd/gateway.container"
+[[ -n "$GATEWAY_HOME" && ! -e "$gateway_quadlet" && ! -L "$gateway_quadlet" ]] || { printf "Home inválida ou destino existente.\n" >&2; exit 1; }
+install -m 0644 deploy/gateway/v1/quadlet/gateway.container "$gateway_quadlet"
 ```
 
-O arquivo abaixo contém a unidade completa. Ele preserva as diretivas necessárias e aplica os caminhos e valores rootless indicados:
+Compare cada divergência entre o template rootful e a cópia rootless:
 
 | Diretiva original | Alteração na cópia rootless |
 | --- | --- |
-| `After=network-online.target` | Remova. |
-| `Requires=gateway-vpn-return-route.service` | Remova. |
-| `After=gateway-vpn-return-route.service` | Remova. |
-| `Wants=network-online.target` | Remova. |
-| `Network=podman` | `Network=gateway-vpn` |
+| `Network=gateway-vpn` | Mantenha a rede rootless do contrato. |
 | `IP=CHANGE_ME_GATEWAY_IPV4` | `IP=<GATEWAY_IP>` |
 | `PublishPort=443:443/tcp` | Mantenha; publicação direta da TCP 443 |
-| `Environment=SSL_CERT_FILE=/etc/gateway-vpn/tls/ca-bundle.pem` | Adicione para `tailscaled` confiar na CA privada |
-| `Volume=/etc/gateway-vpn/headscale.yaml:/etc/headscale/config.yaml:ro` | `Volume=<GATEWAY_HOME>/.config/gateway-vpn/headscale.yaml:/etc/headscale/config.yaml:ro` |
-| `Volume=/etc/gateway-vpn/headplane.yaml:/etc/headplane/config.yaml:ro` | `Volume=<GATEWAY_HOME>/.config/gateway-vpn/headplane.yaml:/etc/headplane/config.yaml:ro` |
-| `Volume=/etc/gateway-vpn/nginx.conf:/etc/nginx/nginx.conf:ro` | `Volume=<GATEWAY_HOME>/.config/gateway-vpn/nginx.conf:/etc/nginx/nginx.conf:ro` |
-| `Volume=/etc/gateway-vpn/tls:/etc/gateway-vpn/tls:ro` | `Volume=<GATEWAY_HOME>/.config/gateway-vpn/tls:/etc/gateway-vpn/tls:ro` |
-| `Volume=/etc/gateway-vpn/secrets/headplane-cookie-secret:/run/secrets/headplane-cookie-secret:ro` | `Volume=<GATEWAY_HOME>/.config/gateway-vpn/secrets/headplane-cookie-secret:/run/secrets/headplane-cookie-secret:ro` |
-| `Volume=/etc/gateway-vpn/secrets/tailscale:/run/tailscale-auth` | `Volume=<GATEWAY_HOME>/.config/gateway-vpn/secrets/tailscale:/run/tailscale-auth` |
+| `Environment=SSL_CERT_FILE=/etc/gateway-vpn/tls/ca-bundle.pem` | Mantenha para `tailscaled` confiar na CA privada. |
+| `Volume=/etc/gateway-vpn/headscale.yaml:/etc/headscale/config.yaml:ro` | Prefixe a origem com `<GATEWAY_HOME>/.config`. |
+| `Volume=/etc/gateway-vpn/headplane.yaml:/etc/headplane/config.yaml:ro` | Prefixe a origem com `<GATEWAY_HOME>/.config`. |
+| `Volume=/etc/gateway-vpn/nginx.conf:/etc/nginx/nginx.conf:ro` | Prefixe a origem com `<GATEWAY_HOME>/.config`. |
+| `Volume=/etc/gateway-vpn/tls:/etc/gateway-vpn/tls:ro` | Prefixe a origem com `<GATEWAY_HOME>/.config`. |
+| `Volume=/etc/gateway-vpn/secrets/headplane-cookie-secret:/run/secrets/headplane-cookie-secret:ro` | Prefixe a origem com `<GATEWAY_HOME>/.config`. |
+| `Volume=/etc/gateway-vpn/secrets/tailscale:/run/tailscale-auth` | Prefixe a origem com `<GATEWAY_HOME>/.config`. |
 | `WantedBy=multi-user.target` | `WantedBy=default.target` |
 
-Execute como `<GATEWAY_USER>`. `GATEWAY_HOME` vem do sexto campo de `getent passwd`; o comando recusa um destino existente, instala o arquivo em modo `0644` e confirma as diretivas principais:
+Substitua os valores rootful pelos valores carregados de `load-env.sh`:
 
 ```bash
-gateway_quadlet="$HOME/.config/containers/systemd/gateway.container"
-[[ -n "$GATEWAY_HOME" && ! -e "$gateway_quadlet" && ! -L "$gateway_quadlet" ]] || { printf "Home inválida ou destino existente.\n" >&2; exit 1; }
-install -m 0644 /dev/stdin "$gateway_quadlet" <<EOF
-[Unit]
-Description=Headscale and Tailscale development Gateway
-
-[Container]
-ContainerName=gateway
-Image=localhost/gateway:1.0.0
-HealthCmd=/usr/local/sbin/gateway-healthcheck
-HealthInterval=30s
-HealthTimeout=5s
-HealthStartPeriod=5s
-HealthRetries=3
-Network=gateway-vpn
-NetworkAlias=dev-gateway.dev.anatel
-IP=${GATEWAY_IP}
-PublishPort=443:443/tcp
-Environment=SSL_CERT_FILE=/etc/gateway-vpn/tls/ca-bundle.pem
-AddCapability=NET_ADMIN
-AddDevice=/dev/net/tun:/dev/net/tun
-Sysctl=net.ipv4.ip_forward=1
-Volume=gateway-headscale-data:/var/lib/headscale
-Volume=gateway-headplane-data:/var/lib/headplane
-Volume=gateway-tailscale-data:/var/lib/tailscale
-Volume=${GATEWAY_HOME}/.config/gateway-vpn/headscale.yaml:/etc/headscale/config.yaml:ro
-Volume=${GATEWAY_HOME}/.config/gateway-vpn/headplane.yaml:/etc/headplane/config.yaml:ro
-Volume=${GATEWAY_HOME}/.config/gateway-vpn/nginx.conf:/etc/nginx/nginx.conf:ro
-Volume=${GATEWAY_HOME}/.config/gateway-vpn/tls:/etc/gateway-vpn/tls:ro
-Volume=${GATEWAY_HOME}/.config/gateway-vpn/secrets/headplane-cookie-secret:/run/secrets/headplane-cookie-secret:ro
-Volume=${GATEWAY_HOME}/.config/gateway-vpn/secrets/tailscale:/run/tailscale-auth
-
-[Service]
-Restart=on-failure
-TimeoutStopSec=30
-
-[Install]
-WantedBy=default.target
-EOF
-grep -E '^(Network|IP|PublishPort|Volume|WantedBy)=' "$gateway_quadlet"
+sed -i -e "s|^IP=CHANGE_ME_GATEWAY_IPV4$|IP=${GATEWAY_IP}|" "$gateway_quadlet"
+sed -i -e "s|^Volume=/etc/gateway-vpn/|Volume=${GATEWAY_HOME}/.config/gateway-vpn/|" -e 's|^WantedBy=multi-user\.target$|WantedBy=default.target|' "$gateway_quadlet"
 ```
 
 Mantenha os três volumes nomeados, `NetworkAlias=dev-gateway.dev.anatel`, `AddCapability=NET_ADMIN`, `/dev/net/tun` e `Sysctl=net.ipv4.ip_forward=1`. Não adicione `User=`, `Group=` ou `DynamicUser=`; Quadlet não os suporta para executar como usuário não-root. Não use `--privileged`, socket Podman ou networking Tailscale userspace.
 
 **Resultado esperado:** A cópia Quadlet usa `gateway-vpn`, IP estático, volumes rootless e `default.target`.
 
-**Verificação:** Revise a saída de `grep` e confirme que dependências rootful foram removidas.
+**Verificação:** Confira as diretivas adaptadas:
+
+```bash
+grep -E '^(Network|IP|PublishPort|Environment|Volume|WantedBy)=' "$gateway_quadlet"
+```
 
 <div>
   <a href="#top" title="De volta ao topo da página">
@@ -1276,6 +1243,17 @@ Mantenha os três volumes nomeados, `NetworkAlias=dev-gateway.dev.anatel`, `AddC
 **Contexto:** Execute como `<GATEWAY_USER>` na sessão rootless; não use `sudo`.
 
 Mantenha `PublishPort=443:443/tcp` na unidade e instale o drop-in de rota do [Passo 22](#passo-22-criar-drop-in-de-rota). O endpoint Headscale e o tráfego VPN usam diretamente TCP 443 no host. O encaminhador rootless padrão (`rootlessport`) não preserva o IP de origem do cliente no listener público Headscale. O encaminhador `pasta` é experimental e não deve ser presumido. Teste a regra VPN-only do Headplane contra o endereço de origem que o NGINX realmente recebe.
+
+Reaplique o ownership imediatamente antes do primeiro start. Isso cobre instalações onde o volume já contém `noise_private.key` com propriedade anterior:
+
+> **Atenção:** Se o volume já contém banco ou chave Noise, faça backup verificado antes de alterar ownership. Não apague o volume.
+
+```bash
+headscale_data_dir=$(podman volume inspect --format '{{.Mountpoint}}' gateway-headscale-data)
+podman unshare chown -R 20001:20001 "$headscale_data_dir"
+podman unshare chmod 0700 "$headscale_data_dir"
+[[ ! -e "$headscale_data_dir/noise_private.key" ]] || podman unshare chmod 0600 "$headscale_data_dir/noise_private.key"
+```
 
 **Gate G5 — bloqueante.** Recarregue o generator Quadlet e inicie a unidade. O generator processa `[Install] WantedBy=default.target` no `daemon-reload`; unidades geradas não aceitam o comando tradicional de habilitação. Confirme o autostart (`generated`), o target, o linger, os processos e as permissões:
 

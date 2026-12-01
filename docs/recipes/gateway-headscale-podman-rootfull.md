@@ -58,7 +58,7 @@ Podman, publicação de porta 53, alterações de firewall ou alterações de SE
 | [deploy/gateway/v1/config/headscale.yaml](../../deploy/gateway/v1/config/headscale.yaml) | Headscale, SQLite persistente e split DNS |
 | [deploy/gateway/v1/config/headplane.yaml](../../deploy/gateway/v1/config/headplane.yaml) | Headplane local, sem integração com socket |
 | [deploy/gateway/v1/config/nginx.conf](../../deploy/gateway/v1/config/nginx.conf) | TLS, proxy HTTPS e restrição de Headplane à VPN |
-| [deploy/gateway/v1/quadlet/gateway.container](../../deploy/gateway/v1/quadlet/gateway.container) | Container Quadlet na rede padrão `podman` |
+| [deploy/gateway/v1/quadlet/gateway.container](../../deploy/gateway/v1/quadlet/gateway.container) | Template rootless; adapte a rede para `podman` |
 | [deploy/gateway/v1/host/gateway-vpn-return-route.service](../../deploy/gateway/v1/host/gateway-vpn-return-route.service) | Rota de retorno vinculada ao serviço Quadlet |
 | [deploy/gateway/v1/host/gateway-vpn-return-route.env.example](../../deploy/gateway/v1/host/gateway-vpn-return-route.env.example) | Prefixo VPN, IP do Gateway e interface bridge |
 | [deploy/scripts/install-file.sh](../../deploy/scripts/install-file.sh) | Instalação atômica e segura de arquivos sem sobrescrita |
@@ -284,8 +284,9 @@ deploy/scripts/install-file.sh "${headplane_candidate_secret}" \
   /etc/gateway-vpn/secrets/headplane-cookie-secret 0440 root 20002
 ```
 
-Edite [deploy/gateway/v1/quadlet/gateway.container](../../deploy/gateway/v1/quadlet/gateway.container) antes de instalá-lo. Substitua
-`CHANGE_ME_GATEWAY_IPV4` pelo IP estático escolhido. Instale o arquivo de ambiente da rota de retorno a partir do exemplo:
+Adapte uma cópia de [deploy/gateway/v1/quadlet/gateway.container](../../deploy/gateway/v1/quadlet/gateway.container) antes de instalá-la. Substitua
+`Network=gateway-vpn` por `Network=podman` e `CHANGE_ME_GATEWAY_IPV4` pelo IP estático escolhido.
+Não altere o template versionado. Instale o arquivo de ambiente da rota de retorno a partir do exemplo:
 
 ```bash
 mkdir -p /etc/sysconfig
@@ -341,13 +342,14 @@ deploy/scripts/install-file.sh deploy/gateway/v1/host/gateway-vpn-return-route.s
 
 Edite `/etc/sysconfig/gateway-vpn-return-route` com os valores verificados. Confirme que o prefixo
 VPN, IP do Gateway e interface bridge coincidem com Headscale, Quadlet e inspeção da rede. A
-unidade instala somente a rota IPv4 exata e remove essa mesma rota ao parar. Quadlet exige e
-ordena o Gateway depois da unidade de rota; uma falha ao instalar a rota impede o Gateway de
-iniciar. `PartOf=gateway.service` remove a rota quando o Gateway para.
+unidade instala somente a rota IPv4 exata e remove essa mesma rota ao parar. Inicie a unidade de
+rota antes do Gateway; uma falha ao instalar a rota deve impedir esta sequência. O systemd avalia
+as duas unidades na ordem fornecida ao comando `start`. `PartOf=gateway.service` remove a rota
+quando o Gateway para.
 
 ```bash
 systemctl daemon-reload
-systemctl start gateway.service
+systemctl start gateway-vpn-return-route.service gateway.service
 systemctl status gateway.service gateway-vpn-return-route.service --no-pager
 podman network inspect podman
 ip -4 route show
