@@ -37,7 +37,7 @@ que configura o host e assina o certificado pela CA de clientes.
 | Status | Não verificado em 2026-11-25 |
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[Gerar chave e CSR] --> B[Enviar CSR ao administrador]
     B --> C[Receber certificado e CA pública]
     C --> D[Criar arquivo p12]
