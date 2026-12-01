@@ -106,15 +106,13 @@ Navegadores previstos: Firefox, Google Chrome e Microsoft Edge.
 - Uma frase secreta forte para a chave privada, guardada em cofre aprovado.
 - Um diretório privado de trabalho, no disco criptografado do computador.
 
-Receba do administrador, antes de começar, a CA pública `cockpit-client-ca.crt`. Confirme a
-impressão digital SHA-256 dela pelo canal administrativo separado. Depois de enviar o CSR,
-receba também `${CERT_NAME}.crt`, cujo nome segue o identificador `DEVICE_ID` informado pelo administrador.
-
 > [!WARNING]
 > Os comandos param se encontrarem um arquivo existente no diretório de trabalho. Não apague nem
 > sobrescreva arquivos sem conferir o conteúdo. Mova os arquivos antigos antes de repetir um passo.
 
 Defina as variáveis na sessão atual. Repita o bloco ao abrir outro terminal.
+
+Nos exemplos à seguir, substitua "notebook-joao" por sua identificação de usuário conhecida e identificação do dispositivo que irá usar.
 
 **Linux:**
 
