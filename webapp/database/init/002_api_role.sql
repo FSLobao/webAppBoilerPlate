@@ -5,7 +5,7 @@
 -- Parameters: the password is read from /run/secrets/api-db-password, mounted read-only;
 -- it never appears in process arguments or logs.
 -- Transaction: one transaction for the role and its grants.
--- Side effects: creates login role webapp_api with DML on webapp.TB_USUARIO only.
+-- Side effects: creates login role webapp_api with the required DML privileges.
 -- Rollback: DROP OWNED BY webapp_api; DROP ROLE webapp_api;
 
 \set api_password `cat /run/secrets/api-db-password`
@@ -21,6 +21,8 @@ REVOKE ALL ON DATABASE db_webapp FROM PUBLIC;
 GRANT CONNECT ON DATABASE db_webapp TO webapp_api;
 GRANT USAGE ON SCHEMA webapp TO webapp_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON webapp.TB_USUARIO TO webapp_api;
+GRANT SELECT ON webapp.TB_PAPEL TO webapp_api;
+GRANT SELECT, INSERT, DELETE ON webapp.TB_USUARIO_PAPEL TO webapp_api;
 
 COMMIT;
 

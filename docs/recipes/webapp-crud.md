@@ -331,7 +331,12 @@ O banco `db_webapp` possui dois papéis de login:
 | Papel | Uso | Permissões |
 | --- | --- | --- |
 | `webapp_owner` | Superusuário criado pela imagem PostgreSQL como `POSTGRES_USER`; administração, diagnóstico e DDL. | Controle total do banco. |
-| `webapp_api` | Papel da API FastAPI. | `CONNECT`, uso do schema `webapp` e `SELECT`, `INSERT`, `UPDATE`, `DELETE` em `webapp.TB_USUARIO`; sem DDL. |
+| `webapp_api` | Papel da API FastAPI. | `CONNECT`; uso do schema `webapp`; `SELECT`, `INSERT`, `UPDATE` e `DELETE` em `webapp.TB_USUARIO`; `SELECT` em `webapp.TB_PAPEL`; `SELECT`, `INSERT` e `DELETE` em `webapp.TB_USUARIO_PAPEL`; sem DDL. |
+
+O arquivo `001_schema.sql` cria o estado final do banco em uma única execução: as tabelas
+`webapp.TB_USUARIO`, `webapp.TB_PAPEL` e `webapp.TB_USUARIO_PAPEL`, incluindo colunas,
+restrições, índices e comentários de catálogo. O `002_api_role.sql` cria o papel `webapp_api`
+e concede os privilégios necessários sobre essas tabelas.
 
 As senhas são secrets externos ao Git. Na implantação rootless, ficam em
 `~/.local/share/webapp/secrets/`; na rootful, ficam em `/etc/webapp/secrets/`.
@@ -367,7 +372,10 @@ Dentro da sessão, consultas seguras de leitura incluem:
 \du
 \dn+
 \dt+ webapp.*
-SELECT * FROM webapp.TB_USUARIO ORDER BY ID_USUARIO;
+SELECT ID_USUARIO, NO_USUARIO, ED_EMAIL, NO_LOCALIZACAO,
+       NO_ARQUIVO_IMAGEM, NO_FUNCAO_CARGO, NO_DEPARTAMENTO
+FROM webapp.TB_USUARIO
+ORDER BY ID_USUARIO;
 ```
 
 Para acessar diretamente pela VPN, conecte primeiro por SSH ao container PostgreSQL e use o secret

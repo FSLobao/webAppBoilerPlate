@@ -861,7 +861,10 @@ install_config() {
     write_transformed_copy "${source_file}" "${destination}" kube || return
   done
 
-  install -m 0644 -t "${DB_INIT_DIR}" -- "${SOURCE_DIR}"/webapp/database/init/*.sql || return
+  rm -f -- "${DB_INIT_DIR}/003_user_profile_roles.sql" || return
+  install -m 0644 -t "${DB_INIT_DIR}" -- \
+    "${SOURCE_DIR}/webapp/database/init/001_schema.sql" \
+    "${SOURCE_DIR}/webapp/database/init/002_api_role.sql" || return
   install -m 0644 -- "${SOURCE_DIR}/deploy/webapp/nginx/default.conf.template" \
     "${PROXY_DIR}/templates/default.conf.template" || return
   install -m 0644 -- "${SOURCE_DIR}/deploy/webapp/nginx/apps.d/webapp.conf" \

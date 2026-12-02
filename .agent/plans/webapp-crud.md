@@ -117,8 +117,8 @@ O que precisa ser codificado:
 
 | Arquivo | Conteúdo | Tamanho esperado |
 |---|---|---|
-| `webapp/database/init/001_schema.sql` | Schema `webapp`, tabela `TB_USUARIO`, comentários de catálogo | ~50 linhas |
-| `webapp/database/init/002_api_role.sql` | Papel `webapp_api` com DML e senha lida do secret | ~20 linhas |
+| `webapp/database/init/001_schema.sql` | Schema `webapp`, tabelas `TB_USUARIO`, `TB_PAPEL` e `TB_USUARIO_PAPEL`, comentários de catálogo | ~130 linhas |
+| `webapp/database/init/002_api_role.sql` | Papel `webapp_api` com privilégios das tabelas e senha lida do secret | ~30 linhas |
 | `webapp/backend/src/webapp_api/` | Configuração, pool de conexões, repositório SQL, validação de imagem, rotas | ~350 linhas |
 | `webapp/backend/tests/` | Testes unitários da API com repositório falso | ~200 linhas |
 | `webapp/frontend/` | `index.html`, `app.js`, `styles.css` | ~350 linhas |

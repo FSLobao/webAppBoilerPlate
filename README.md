@@ -108,7 +108,7 @@ uv run pytest
 |---|---|
 | `webapp/backend/` | API FastAPI (`webapp_api`) e testes |
 | `webapp/frontend/` | SPA estática sem etapa de build |
-| `webapp/database/init/` | schema e papel da API no PostgreSQL |
+| `webapp/database/init/` | schema completo e papel da API no PostgreSQL |
 | `webapp/Containerfile` | imagem da aplicação |
 | `deploy/webapp/kube/` | pods em YAML Kubernetes para `podman kube play` |
 | `deploy/webapp/quadlet/` | unidades `.kube` do Quadlet |

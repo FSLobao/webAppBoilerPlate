@@ -154,7 +154,10 @@ install_config() {
   install -d -m 0755 -- "${WEBAPP_ETC}/kube" "${WEBAPP_ETC}/db-init" \
     "${PROXY_ETC}/templates" "${PROXY_ETC}/apps.d" "${QUADLET_DIR}"
   install -m 0644 -t "${WEBAPP_ETC}/kube" -- "${SOURCE_DIR}"/kube/*.yaml
-  install -m 0644 -t "${WEBAPP_ETC}/db-init" -- "${REPO_ROOT}"/webapp/database/init/*.sql
+  rm -f -- "${WEBAPP_ETC}/db-init/003_user_profile_roles.sql"
+  install -m 0644 -t "${WEBAPP_ETC}/db-init" -- \
+    "${REPO_ROOT}/webapp/database/init/001_schema.sql" \
+    "${REPO_ROOT}/webapp/database/init/002_api_role.sql"
   install -m 0644 -t "${PROXY_ETC}/templates" -- "${SOURCE_DIR}/nginx/default.conf.template"
   install -m 0644 -t "${PROXY_ETC}/apps.d" -- "${SOURCE_DIR}/nginx/apps.d/webapp.conf"
   install -m 0644 -t "${QUADLET_DIR}" -- "${SOURCE_DIR}"/quadlet/*.kube
