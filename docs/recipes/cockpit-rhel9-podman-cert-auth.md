@@ -317,7 +317,6 @@ Copie `${CERT_NAME}.csr` para `CLIENT_CA_DIR`. Assine somente após conferir `su
 e se `DEVICE_ID` corresponde à máquina que solicitou o certificado:
 
 ```bash
-test ! -e "${CLIENT_CA_DIR}/${CERT_NAME}.crt" && \
 openssl x509 -req -in "${CLIENT_CA_DIR}/${CERT_NAME}.csr" -CA "${CLIENT_CA_DIR}/cockpit-client-ca.crt" -CAkey "${CLIENT_CA_DIR}/cockpit-client-ca.key" -set_serial "0x$(openssl rand -hex 16)" -days "${CERT_VALIDITY_DAYS}" -sha256 -extfile "${CLIENT_CA_DIR}/client-auth.ext" -out "${CLIENT_CA_DIR}/${CERT_NAME}.crt" && \
 printf '%s,%s,%s\n' "$(date --iso-8601=seconds)" "${DEVICE_ID}" "$(openssl x509 -in "${CLIENT_CA_DIR}/${CERT_NAME}.crt" -noout -serial)" >> "${CLIENT_CA_DIR}/issued-certificates.csv"
 ```
@@ -403,8 +402,9 @@ chmod 0600 /etc/sssd/sssd.conf
 ```
 
 A regra aceita somente o `CN=podman_user-<DEVICE_ID>` dos identificadores listados em
-`ALLOWED_DEVICES`. Um certificado de identificador desconhecido ou removido da lista não é
-mapeado. Ao adicionar ou remover uma máquina, altere `ALLOWED_DEVICES` e repita este passo.
+`ALLOWED_DEVICES`. Para adicionar ou remover um dispositivo, altere `ALLOWED_DEVICES` e repita este passo ou altere diretamente a configuração do mapeamento no SSSD.
+
+Por exemplo, para 2 dispositivos permitidos, `ALLOWED_DEVICES="notebook-joao|desktop-maria"`, onde o `|` separa os identificadores e tem a função de "OU" na expressão regular usada no `matchrule`.
 
 Crie `/etc/cockpit/allowed-users`, com `root:root`, modo `0640`:
 
