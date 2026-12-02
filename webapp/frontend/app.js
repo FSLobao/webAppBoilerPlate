@@ -300,10 +300,10 @@ function createAvatar(user) {
 }
 
 /**
- * Create an action button with visible text and a user-specific accessible name.
+ * Create an icon-only action button with a user-specific accessible name.
  *
  * @param {string} action - The delegated action identifier.
- * @param {string} label - The visible action label.
+ * @param {string} label - The action label used in accessible text.
  * @param {"edit"|"trash"} iconName - The icon name passed to createIcon.
  * @param {number} userId - The user identifier passed to the action handler.
  * @param {string} userName - The user identified in the accessible name.
@@ -311,18 +311,16 @@ function createAvatar(user) {
  */
 function createActionButton(action, label, iconName, userId, userName) {
   const button = document.createElement("button");
-  const text = document.createElement("span");
   const accessibleName = `${label} usuário ${userName}`;
 
-  button.className = "br-button table-action";
+  button.className = "br-button circle table-action";
   button.type = "button";
   button.disabled = state.isBusy;
   button.dataset.action = action;
   button.dataset.userId = String(userId);
   button.setAttribute("aria-label", accessibleName);
   button.title = accessibleName;
-  text.textContent = label;
-  button.append(createIcon(iconName), text);
+  button.append(createIcon(iconName));
   return button;
 }
 

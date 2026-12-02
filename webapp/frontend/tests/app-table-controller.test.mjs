@@ -582,6 +582,22 @@ test("failed users fetch shows the empty counter and the error status", async ()
   });
 });
 
+test("user actions render as labeled icon-only buttons", async () => {
+  await withAppFixture("icon-only-actions", createUsersFetch(USERS), async ({ fixture }) => {
+    const firstRow = renderedUserRows(fixture)[0];
+    const actions = firstRow.children[4].children[0].children;
+
+    assert.equal(actions.length, 2);
+    assert.equal(actions[0].className, "br-button circle table-action");
+    assert.equal(actions[0].getAttribute("aria-label"), "Editar usuário Ada Lovelace");
+    assert.equal(actions[0].children.length, 1);
+    assert.equal(actions[0].children[0].tagName, "IMG");
+    assert.equal(actions[1].getAttribute("aria-label"), "Excluir usuário Ada Lovelace");
+    assert.equal(actions[1].children.length, 1);
+    assert.equal(actions[1].children[0].tagName, "IMG");
+  });
+});
+
 // Before the fix, the lupa close kept terms, chips, and typed input text.
 test("lupa close clears terms, input text, and chips and restores the full list", async () => {
   await withAppFixture("lupa-close", createUsersFetch(USERS), async ({ fixture }) => {

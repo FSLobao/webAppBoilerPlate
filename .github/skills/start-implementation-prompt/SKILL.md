@@ -1,18 +1,8 @@
 ---
-name: "start implementation prompt"
+name: start-implementation-prompt
 description: "Starts a small Agent Flow implementation pipeline."
-
-agent: "router"
-
-tools:
-  - "agentflow_complete_node"
-  - "agentflow_report_activity"
-  - "edit/editFiles"
-  - "read/readFile"
-  - "search/searchWorkspaceSymbols"
-
+disable-model-invocation: true
 ---
-
 # start implementation prompt
 
 Starts a small Agent Flow implementation pipeline.

@@ -228,12 +228,43 @@ Use um terminal Bash. Instale o pacote pelo [procedimento oficial para sua distr
 
 **Não verificado como escrito nesta receita.**
 Confira a sintaxe e as opções suportadas na documentação da versão instalada. Com o arquivo de
-chave local entregue pelo operador, este exemplo inscreve o dispositivo e aceita rota e DNS. O
-prefixo `file:` faz o CLI ler a chave do arquivo, sem colocá-la no histórico do shell.
+chave local entregue pelo operador, defina o servidor Headscale e o caminho da chave sem copiar o
+segredo para a linha de comando:
 
 ```bash
-sudo tailscale up --login-server=https://<HEADSCALE_FQDN> \
-  --auth-key=file:<AUTH_KEY_FILE> --accept-routes=true --accept-dns=true
+HEADSCALE_FQDN="<HEADSCALE_FQDN>"
+AUTH_KEY_FILE="<AUTH_KEY_FILE>"
+```
+
+Caso o Tailscale não esteja em uso, inicialize-o com `tailscale up`. O prefixo `file:` faz o CLI
+ler a chave do arquivo, sem colocá-la no histórico do shell:
+
+```bash
+sudo tailscale up \
+  --login-server="https://${HEADSCALE_FQDN}" \
+  --auth-key="file:${AUTH_KEY_FILE}" \
+  --accept-routes=true \
+  --accept-dns=true
+```
+
+O comando `tailscale up` inicializa o Tailscale com um novo perfil e sobrescreve perfis existentes.
+Para carregar um perfil adicional e manter os perfis já configurados, use `tailscale login` com
+os mesmos parâmetros:
+
+```bash
+sudo tailscale login \
+  --login-server="https://${HEADSCALE_FQDN}" \
+  --auth-key="file:${AUTH_KEY_FILE}" \
+  --accept-routes=true \
+  --accept-dns=true
+```
+
+É possível alternar entre os perfis ativos sem reiniciar o serviço. Para listar os perfis
+disponíveis e selecionar um deles, use:
+
+```bash
+sudo tailscale switch --list
+sudo tailscale switch <PROFILE_NAME>
 ```
 
 Para permitir que um usuário opere `tailscaled` sem `sudo`, inclua `--operator=<OPERADOR_LOCAL>` na
@@ -269,12 +300,34 @@ $HeadscaleFqdn = "<HEADSCALE_FQDN>"
 $AuthKeyFile = "<AUTH_KEY_FILE>"
 ```
 
+Caso tailscale não esteja em uso, a inicialização pode ser feita com o seguinte comando:
+
 ```powershell
 tailscale up `
   --login-server="https://$HeadscaleFqdn" `
   --auth-key="file:$AuthKeyFile" `
   --accept-routes=true `
   --accept-dns=true
+```
+
+O comando `tailscale up` inicializa o Tailscale com um novo perfil sobrescrevendo perfis existentes. Se deseja carregar um perfil adicional, mantendo outros previamente configurados, use o comando `tailscale login` com os parâmetros apropriados:
+
+```powershell
+tailscale login `
+  --login-server="https://$HeadscaleFqdn" `
+  --auth-key="file:$AuthKeyFile" `
+  --accept-routes=true `
+  --accept-dns=true
+```
+
+É possível alternar entre uma sessão de forma rápida em uma Tailscale ativa e outra utilizando a UI do Tailscale ou a CLI, sem precisar reiniciar o serviço.
+
+Para listar os perfis disponíveis e alternar entre eles, use o comando:
+Para alternar para um perfil específico, utilize:
+
+```powershell
+tailscale switch --list
+tailscale switch <PROFILE_NAME>
 ```
 
 Confira a rota default:
@@ -389,12 +442,43 @@ inscrição sem a chave individual, de uso único e validade curta fornecida pel
 não tiver campo para informar essa chave, pare e use o CLI abaixo com `--auth-key=file:`. Use a GUI
 para status e uso diário somente conforme o fluxo documentado para a variante instalada.
 
-Para inscrição pelo caminho contratual, use o CLI com a chave entregue em arquivo para conectar
-ao servidor customizado. O prefixo `file:` faz o CLI ler a chave sem incluí-la no histórico do shell:
+Para definir o servidor Headscale pelo CLI, use a chave entregue em arquivo e estabeleça o nome do
+servidor e o caminho local da chave:
 
 ```bash
-tailscale up --login-server=https://<HEADSCALE_FQDN> \
-  --auth-key=file:<AUTH_KEY_FILE> --accept-routes=true --accept-dns=true
+HEADSCALE_FQDN="<HEADSCALE_FQDN>"
+AUTH_KEY_FILE="<AUTH_KEY_FILE>"
+```
+
+Caso o Tailscale não esteja em uso, inicialize-o com `tailscale up`. O prefixo `file:` faz o CLI
+ler a chave do arquivo, sem incluí-la no histórico do shell:
+
+```bash
+tailscale up \
+  --login-server="https://${HEADSCALE_FQDN}" \
+  --auth-key="file:${AUTH_KEY_FILE}" \
+  --accept-routes=true \
+  --accept-dns=true
+```
+
+O comando `tailscale up` inicializa o Tailscale com um novo perfil e sobrescreve perfis existentes.
+Para carregar um perfil adicional e manter os perfis já configurados, use `tailscale login` com
+os mesmos parâmetros:
+
+```bash
+tailscale login \
+  --login-server="https://${HEADSCALE_FQDN}" \
+  --auth-key="file:${AUTH_KEY_FILE}" \
+  --accept-routes=true \
+  --accept-dns=true
+```
+
+É possível alternar entre os perfis ativos pela interface do Tailscale ou pela CLI, sem reiniciar
+o serviço. Para listar os perfis disponíveis e selecionar um deles pela CLI, use:
+
+```bash
+tailscale switch --list
+tailscale switch <PROFILE_NAME>
 ```
 
 O caminho do CLI standalone não foi confirmado para a variante instalada. Use o caminho

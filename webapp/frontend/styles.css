@@ -569,12 +569,9 @@ h1 {
   font-weight: var(--font-weight-bold);
 }
 
-.actions-cell {
-  min-width: 200px;
-}
-
 .row-actions {
   display: flex;
+  justify-content: flex-end;
   gap: var(--spacing-scale-half);
 }
 
@@ -585,6 +582,10 @@ h1 {
 
 .table-action[data-action="delete"] {
   color: var(--red-vivid-70);
+}
+
+.table-action .button-icon {
+  margin-right: 0;
 }
 
 .table-message-row td {
@@ -1175,7 +1176,7 @@ h1 {
   }
 
   .table-scroll .table-action {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     justify-content: center;
   }
 

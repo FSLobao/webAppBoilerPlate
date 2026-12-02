@@ -33,8 +33,7 @@ que configura o host e assina o certificado pela CA de clientes.
 | Público | Usuários que acessam o Cockpit com certificado de cliente |
 | Tempo estimado | 20 a 30 minutos |
 | Escopo | Geração da chave e do CSR, conferência do certificado, arquivo PKCS #12, importação no navegador e remoção das cópias de trabalho |
-| Fora do escopo | Assinatura do certificado, configuração do host e do SSSD, e acesso por rede |
-| Status | Não verificado em 2026-11-25 |
+| Fora do escopo | Assinatura do certificado pelo administrador, configuração do host e do SSSD, e acesso por rede |
 
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": false, "padding": 15}}}%%
@@ -72,16 +71,13 @@ importação no navegador de cada sistema.
 
 ## Ambiente e versões
 
-| Sistema | Ferramenta usada | Estado |
+| Sistema | Ferramenta usada | 
 | --- | --- | --- |
-| Linux com OpenSSL 3.x | Pacote `openssl` da distribuição | Não verificado |
-| Windows 11 | OpenSSL do Git for Windows ou ShiningLight OpenSSL, instalado com `winget` | Não verificado |
-| macOS | OpenSSL 3.x instalado pelo Homebrew (`openssl@3`) | Não verificado |
+| Linux com OpenSSL 3.x | Pacote `openssl` da distribuição |
+| Windows 11 | OpenSSL do Git for Windows ou ShiningLight OpenSSL, instalado com `winget` | 
+| macOS | OpenSSL 3.x instalado pelo Homebrew (`openssl@3`) | 
 
 Navegadores previstos: Firefox, Google Chrome e Microsoft Edge.
-
-> **Não verificado:** nenhum comando desta receita foi executado em Linux, Windows 11 ou macOS.
-> Valide cada bloco no sistema do usuário antes de distribuir a receita.
 
 <div>
   <a href="#top" title="De volta ao topo da página">
@@ -154,8 +150,8 @@ $OpenSsl = "C:\Program Files\Git\usr\bin\openssl.exe"
 | `$ClientWorkDir` | Diretório de trabalho (Windows) | `$HOME\cockpit-client-cert` | Passos 1 a 5 |
 | `$OpenSsl` | Executável do OpenSSL (Windows) | `C:\Program Files\Git\usr\bin\openssl.exe` | Passos 1 a 3 |
 
-> **Nota:** No Windows, use PowerShell. O Git Bash converte argumentos que começam com `/`, como
-> `-subj "/CN=..."`, em caminhos de arquivo.
+> [!NOTE]
+> No Windows, use PowerShell. O Git Bash converte argumentos que começam com `/`, como `-subj "/CN=..."`, em caminhos de arquivo.
 
 <div>
   <a href="#top" title="De volta ao topo da página">
@@ -209,7 +205,10 @@ Verifying - Enter PEM pass phrase:
 Enter pass phrase for .../podman_user-notebook-joao.key:
 ```
 
-Envie `${CERT_NAME}.csr` ao administrador. A chave `${CERT_NAME}.key` nunca sai deste computador, é pessoal e deve ser mantida em segurança pelo próprio usuário.
+Envie apenas `${CERT_NAME}.csr` ao administrador.
+
+> [!WARNING]
+> Nunca compartilhe a chave `${CERT_NAME}.key`. Ela nunca sai do seu computador, é pessoal e deve ser mantida em segurança pelo próprio usuário.
 
 **Verificação:**
 
@@ -224,9 +223,6 @@ No Windows, execute
 ```
 
 Critério: a saída inclui `Certificate request self-signature ok` e `subject=CN=podman_user-notebook-joao`.
-
-> **Não verificado:** o bloco do Windows e a forma de fornecer a frase secreta pelo console do
-> PowerShell não foram executados.
 
 <div>
   <a href="#top" title="De volta ao topo da página">
@@ -249,6 +245,7 @@ finalidade de cliente e se corresponde à sua chave privada.
 **Linux e macOS:**
 
 ```bash
+CLIENT_WORK_DIR="/path/to/client/work/dir"
 "${OPENSSL_BIN}" verify -CAfile "${CLIENT_WORK_DIR}/cockpit-client-ca.crt" -purpose sslclient "${CLIENT_WORK_DIR}/${CERT_NAME}.crt"
 "${OPENSSL_BIN}" x509 -in "${CLIENT_WORK_DIR}/${CERT_NAME}.crt" -noout -subject -ext extendedKeyUsage
 "${OPENSSL_BIN}" x509 -in "${CLIENT_WORK_DIR}/cockpit-client-ca.crt" -noout -fingerprint -sha256
@@ -257,6 +254,7 @@ finalidade de cliente e se corresponde à sua chave privada.
 **Windows 11 (PowerShell):**
 
 ```powershell
+$ClientWorkDir = "C:\path\to\client\work\dir"
 & $OpenSsl verify -CAfile "$ClientWorkDir\cockpit-client-ca.crt" -purpose sslclient "$ClientWorkDir\$CertName.crt"
 & $OpenSsl x509 -in "$ClientWorkDir\$CertName.crt" -noout -subject -ext extendedKeyUsage
 & $OpenSsl x509 -in "$ClientWorkDir\cockpit-client-ca.crt" -noout -fingerprint -sha256
@@ -299,8 +297,6 @@ chave. Nesse caso, repita o Passo 1 e envie um novo CSR.
 **Verificação:** o `verify` deve retornar `OK`, a finalidade deve incluir
 `TLS Web Client Authentication` e a impressão digital deve coincidir com a informada pelo
 administrador.
-
-> **Não verificado:** os comandos do Windows não foram executados.
 
 <div>
   <a href="#top" title="De volta ao topo da página">
@@ -370,8 +366,6 @@ Critério: o comando pede a senha de exportação e termina sem erro. Não exibe
 > No macOS, a opção `-legacy` gera o arquivo no formato que o Keychain aceita. Sem ela, o
 > Keychain pode recusar a importação com `MAC verification failed`.
 
-> **Não verificado:** a opção `-legacy` no macOS e os comandos do Windows não foram executados.
-
 <div>
   <a href="#top" title="De volta ao topo da página">
     <picture>
@@ -415,8 +409,6 @@ Confirme a importação no chaveiro **login**.
 
 Abra **Configurações**, selecione **Privacidade e segurança** e depois **Segurança**. Em
 **Gerenciar certificados**, escolha **Importar** e selecione `${CERT_NAME}.p12`.
-
-> **Não verificado:** os passos do Chrome no Linux e do Safari no macOS não foram executados.
 
 **Resultado esperado em todos os casos:** ao acessar `https://<COCKPIT_FQDN>:9090`, o navegador
 oferece o certificado `${CERT_NAME}`. Reinicie o navegador se ele não oferecer a opção.
@@ -566,22 +558,6 @@ Para o teste completo do Cockpit, siga o Passo 10 da
 | [Microsoft: `Import-PfxCertificate`](https://learn.microsoft.com/en-us/powershell/module/pki/import-pfxcertificate) | Importação do `.p12` no Windows | Consultada em 2026-11-25 |
 | [Mozilla: certificados de cliente no Firefox](https://support.mozilla.org/kb/installing-client-certificate) | Importação no Firefox | Consultada em 2026-11-25 |
 | [Apple: adicionar certificados ao Keychain](https://support.apple.com/guide/keychain-access/add-certificates-to-a-keychain-kyca2794/mac) | Importação no macOS | Consultada em 2026-11-25 |
-
-<div>
-  <a href="#top" title="De volta ao topo da página">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="../images/up-arrow_white.svg">
-      <img align="right" width="40" height="40" src="../images/up-arrow.svg" title="De volta ao topo da página" alt="De volta ao topo da página">
-    </picture>
-  </a>
-  <br><br>
-</div>
-
-## Pendências
-
-> **Não verificado:** esta receita não foi executada em Linux, Windows 11 ou macOS. Antes de
-> distribuí-la, valide cada bloco em um computador de teste com cada sistema e cada navegador.
-> Confirme também a importação do `.p12` no macOS com e sem `-legacy`.
 
 <div>
   <a href="#top" title="De volta ao topo da página">
