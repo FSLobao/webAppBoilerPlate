@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}RF.Fusion - Usuários{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/users_page.css', v='20261105-combobox') }}">
+{% endblock %}
+
+{% block breadcrumb %}
+<div class="breadcrumb">
+    <a href="{{ url_for('index') }}" data-loading-message="Abrindo mapa das estações...">Início</a>
+    <span class="breadcrumb-separator">›</span>
+    <span>Usuários</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="users-page-root">
+    <div class="wf-page-hero card wf-panel background-neutral-0 padding-l border-radius-m">
+        <div>
+            <h1 class="wf-screen-title margin-bottom-s">Usuários</h1>
+            <p class="wf-page-hero-copy">Consulte identidades, cadastre acessos antecipadamente e administre privilégios.</p>
+        </div>
+    </div>
+
+    {% if error_message %}
+    <div class="users-alert users-alert-error" role="alert">
+        <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
+        <span>{{ error_message }}</span>
+    </div>
+    {% endif %}
+
+    {% if success_message %}
+    <div class="users-alert users-alert-success" role="status">
+        <i class="fa fa-check-circle" aria-hidden="true"></i>
+        <span>{{ success_message }}</span>
+    </div>
+    {% endif %}
+
+    <section class="card wf-panel background-neutral-0 padding-l border-radius-m users-directory-panel" aria-labelledby="users-directory-title">
+        <div class="users-directory-head">
+            <div>
+                <h2 id="users-directory-title" class="wf-panel-title">Diretório de usuários</h2>
+                <p class="wf-panel-copy">Os dados recebidos posteriormente pelo F5 atualizam o cadastro correspondente ao e-mail.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-primary-action" id="users-create-button">
+                <i class="fa fa-user-plus" aria-hidden="true"></i>
+                Cadastrar usuário
+            </button>
+        </div>
+        <div class="users-directory-tools">
+            <form method="get" class="users-search-form" data-loading-message="Pesquisando usuários...">
+                <div class="users-filter-field">
+                    <label class="sr-only" for="users-email-filter">Filtrar por usuário</label>
+                    <div class="select-shell wf-combobox" data-users-combobox>
+                        <input id="users-email-filter" class="form-control wf-select-input" type="search" value="{{ filters.email }}" placeholder="Todos os usuários" autocomplete="off" data-users-combobox-input>
+                        <input type="hidden" name="email" value="{{ filters.email }}" data-users-combobox-value>
+                        <div class="wf-select-menu" hidden data-users-combobox-menu></div>
+                    </div>
+                </div>
+                <div class="users-filter-field">
+                    <label class="sr-only" for="users-job-title-filter">Filtrar por cargo</label>
+                    <div class="users-select-wrap">
+                        <select id="users-job-title-filter" class="form-control users-filter-select" name="job_title">
+                            <option value="">Todos os cargos</option>
+                            {% for option in filter_options.job_titles %}
+                            <option value="{{ option.value }}" {% if filters.job_title == option.value %}selected{% endif %}>{{ option.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="users-filter-field">
+                    <label class="sr-only" for="users-department-filter">Filtrar por lotação</label>
+                    <div class="users-select-wrap">
+                        <select id="users-department-filter" class="form-control users-filter-select" name="department">
+                            <option value="">Todas as lotações</option>
+                            {% for option in filter_options.departments %}
+                            <option value="{{ option.value }}" {% if filters.department == option.value %}selected{% endif %}>{{ option.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <label class="sr-only" for="users-role-filter">Filtrar por privilégio</label>
+                <div class="users-select-wrap">
+                    <select id="users-role-filter" class="form-control users-role-filter" name="role">
+                        {% for value, label in role_filters %}
+                        <option value="{{ value }}" {% if filters.role == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-secondary btn-secondary-action">
+                    <i class="fa fa-search" aria-hidden="true"></i>
+                    Pesquisar
+                </button>
+            </form>
+        </div>
+
+        <div class="users-table-wrap">
+            <table class="users-table">
+                <thead>
+                    <tr>
+                        <th>Usuário</th>
+                        <th>Lotação</th>
+                        <th>Privilégios</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td data-label="Usuário">
+                            <div class="users-name">{{ user.NA_USER_NAME or user.NA_USER_EMAIL }}</div>
+                            <a class="users-email" href="mailto:{{ user.NA_USER_EMAIL }}">{{ user.NA_USER_EMAIL }}</a>
+                            {% if user.NA_JOB_TITLE %}<div class="users-detail">{{ user.NA_JOB_TITLE }}</div>{% endif %}
+                        </td>
+                        <td data-label="Lotação">
+                            <div>{{ user.NA_DEPARTMENT or 'Não informado' }}</div>
+                            {% if user.NA_LOCATION %}<div class="users-detail">{{ user.NA_LOCATION }}</div>{% endif %}
+                        </td>
+                        <td data-label="Privilégios">
+                            <div class="users-role-badges">
+                                {% if user.IS_ADMIN %}<span class="users-role-badge is-admin">Administrador</span>{% endif %}
+                                {% if user.IS_DEVELOPER %}<span class="users-role-badge is-developer">Desenvolvedor</span>{% endif %}
+                                {% if not user.IS_ADMIN and not user.IS_DEVELOPER %}<span class="users-role-none">Sem privilégios</span>{% endif %}
+                            </div>
+                        </td>
+                        <td data-label="Ações">
+                            <div class="users-row-actions">
+                                <button
+                                    type="button"
+                                    class="users-icon-action users-privileges-button"
+                                    title="Editar privilégios"
+                                    aria-label="Editar privilégios de {{ user.NA_USER_NAME or user.NA_USER_EMAIL }}"
+                                    data-user-privileges-name="{{ user.NA_USER_NAME or user.NA_USER_EMAIL }}"
+                                    data-user-privileges-email="{{ user.NA_USER_EMAIL }}"
+                                    data-user-is-admin="{{ 'true' if user.IS_ADMIN else 'false' }}"
+                                    data-user-is-developer="{{ 'true' if user.IS_DEVELOPER else 'false' }}"
+                                >
+                                    <i class="fa fa-pencil-square-o" aria-hidden="true"></i>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="users-icon-action users-delete-button"
+                                    title="Excluir usuário"
+                                    aria-label="Excluir usuário {{ user.NA_USER_NAME or user.NA_USER_EMAIL }}"
+                                    data-user-delete-name="{{ user.NA_USER_NAME or user.NA_USER_EMAIL }}"
+                                    data-user-delete-email="{{ user.NA_USER_EMAIL }}"
+                                >
+                                    <i class="fa fa-trash-o" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="users-empty">Nenhum usuário encontrado.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+
+<dialog id="users-create-dialog" class="users-dialog" aria-labelledby="users-create-title">
+    <form method="post" action="{{ url_for('users_admin_api.create_user') }}" class="users-dialog-card" id="users-create-form" data-loading-message="Cadastrando usuário...">
+        <div class="users-dialog-heading">
+            <div>
+                <h2 id="users-create-title" class="users-dialog-title">Cadastrar usuário</h2>
+                <p class="users-dialog-copy">Defina o acesso antes da primeira autenticação pelo F5.</p>
+            </div>
+            <button type="button" class="users-dialog-close" data-users-dialog-close="users-create-dialog" aria-label="Fechar cadastro de usuário">
+                <i class="fa fa-times" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="users-fields-grid">
+            <div class="users-field users-field-wide">
+                <label class="form-label" for="user-name">Nome</label>
+                <input id="user-name" class="form-control" type="text" name="user_name" maxlength="255" autocomplete="name">
+            </div>
+            <div class="users-field users-field-wide">
+                <label class="form-label" for="user-email">E-mail</label>
+                <input id="user-email" class="form-control" type="email" name="user_email" maxlength="320" required autocomplete="email">
+            </div>
+            <div class="users-field">
+                <label class="form-label" for="user-job-title">Cargo</label>
+                <input id="user-job-title" class="form-control" type="text" name="job_title" maxlength="255" autocomplete="organization-title">
+            </div>
+            <div class="users-field">
+                <label class="form-label" for="user-department">Lotação</label>
+                <input id="user-department" class="form-control" type="text" name="department" maxlength="255" autocomplete="organization">
+            </div>
+            <div class="users-field">
+                <label class="form-label" for="user-location">Localidade</label>
+                <input id="user-location" class="form-control" type="text" name="location" maxlength="255">
+            </div>
+        </div>
+        <div class="users-dialog-actions">
+            <fieldset class="users-privilege-set">
+                <legend>Privilégios iniciais</legend>
+                <label class="users-checkbox" for="user-is-admin">
+                    <input id="user-is-admin" type="checkbox" name="is_admin" value="1">
+                    <span>Administrador</span>
+                </label>
+                <label class="users-checkbox" for="user-is-developer">
+                    <input id="user-is-developer" type="checkbox" name="is_developer" value="1">
+                    <span>Desenvolvedor</span>
+                </label>
+            </fieldset>
+            <button type="submit" class="btn btn-primary btn-primary-action">
+                <i class="fa fa-user-plus" aria-hidden="true"></i>
+                Cadastrar usuário
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="users-privileges-dialog" class="users-dialog" aria-labelledby="users-privileges-title">
+    <form class="users-dialog-card" id="users-privileges-form">
+        <input type="hidden" name="user_email" id="users-privileges-email">
+        <div class="users-dialog-heading">
+            <div>
+                <h2 id="users-privileges-title" class="users-dialog-title">Gerenciar privilégios</h2>
+                <p class="users-dialog-copy">Defina os papéis de <strong id="users-privileges-name">-</strong>.</p>
+            </div>
+            <button type="button" class="users-dialog-close" data-users-dialog-close="users-privileges-dialog" aria-label="Fechar gerenciamento de privilégios">
+                <i class="fa fa-times" aria-hidden="true"></i>
+            </button>
+        </div>
+        <fieldset class="users-privilege-set users-dialog-privilege-set">
+            <legend>Privilégios ativos</legend>
+            <label class="users-checkbox" for="users-privileges-admin">
+                <input id="users-privileges-admin" type="checkbox" name="is_admin" value="1">
+                <span>Administrador</span>
+            </label>
+            <label class="users-checkbox" for="users-privileges-developer">
+                <input id="users-privileges-developer" type="checkbox" name="is_developer" value="1">
+                <span>Desenvolvedor</span>
+            </label>
+        </fieldset>
+        <div class="users-dialog-actions">
+            <button type="button" class="btn btn-secondary btn-secondary-action" data-users-dialog-close="users-privileges-dialog">Cancelar</button>
+            <button type="button" class="btn btn-primary btn-primary-action" id="users-privileges-confirm-button">
+                <i class="fa fa-check" aria-hidden="true"></i>
+                Salvar privilégios
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="users-privileges-confirm-dialog" class="users-dialog" aria-labelledby="users-privileges-confirm-title">
+    <form method="post" action="{{ url_for('users_admin_api.update_user_privileges') }}" class="users-dialog-card" id="users-privileges-confirm-form" data-loading-message="Atualizando privilégios...">
+        <input type="hidden" name="user_email" id="users-privileges-confirm-email">
+        <input type="hidden" name="is_admin" id="users-privileges-confirm-admin" value="">
+        <input type="hidden" name="is_developer" id="users-privileges-confirm-developer" value="">
+        <h2 id="users-privileges-confirm-title" class="users-dialog-title">Confirmar privilégios?</h2>
+        <p class="users-dialog-copy">A atualização será aplicada para <strong id="users-privileges-confirm-name">-</strong>.</p>
+        <dl class="users-confirmation-list">
+            <div><dt>Administrador</dt><dd id="users-privileges-confirm-admin-label">Não</dd></div>
+            <div><dt>Desenvolvedor</dt><dd id="users-privileges-confirm-developer-label">Não</dd></div>
+        </dl>
+        <div class="users-dialog-actions">
+            <button type="button" class="btn btn-secondary btn-secondary-action" data-users-dialog-close="users-privileges-confirm-dialog">Cancelar</button>
+            <button type="submit" class="btn btn-primary btn-primary-action">
+                <i class="fa fa-check" aria-hidden="true"></i>
+                Confirmar alteração
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="users-delete-dialog" class="users-delete-dialog" aria-labelledby="users-delete-title">
+    <form method="post" action="{{ url_for('users_admin_api.delete_user') }}" class="users-delete-dialog-card" id="users-delete-form" data-loading-message="Excluindo usuário...">
+        <input type="hidden" name="user_email" id="users-delete-email">
+        <h2 id="users-delete-title" class="users-delete-title">Excluir usuário?</h2>
+        <p class="users-delete-copy">
+            Esta ação remove o usuário <strong id="users-delete-name">-</strong> e todos os privilégios administrativos associados.
+        </p>
+        <p class="users-delete-warning">O usuário só poderá voltar por um novo cadastro ou uma nova autenticação F5 válida.</p>
+        <div class="users-delete-actions">
+            <button type="button" class="btn btn-secondary btn-secondary-action" data-users-dialog-close="users-delete-dialog">Cancelar</button>
+            <button type="submit" class="btn users-delete-confirm-button">
+                <i class="fa fa-trash" aria-hidden="true"></i>
+                Excluir usuário
+            </button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script id="users-filter-options" type="application/json">{{ filter_options | tojson }}</script>
+<script src="{{ url_for('static', filename='js/users_page.js', v='20261105-combobox') }}"></script>
+{% endblock %}

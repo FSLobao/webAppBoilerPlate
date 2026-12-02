@@ -1,0 +1,398 @@
+{% extends "base.html" %}
+
+{% block title %}RF.Fusion - Página Inicial{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/index_home.css', v='20261105-combobox') }}">
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+>
+{% endblock %}
+
+{% block content %}
+
+{# Home combines two roles in one page:
+   1. a quick operational map of stations/localities
+   2. the primary navigation grid for the WebFusion modules. #}
+
+<div class="card wf-panel background-neutral-0 padding-l border-radius-m margin-bottom-l station-map-card">
+    <div class="station-map-header">
+        <div>
+            <h2 class="station-map-title wf-panel-title">Dashboard de Geolocalização das Estações</h2>
+            <p class="station-map-meta wf-panel-copy">
+                Visualize a distribuição geográfica das estações e os dados já processados, incluindo localidades atuais e históricas.
+            </p>
+        </div>
+        <div class="station-map-meta">
+            <span id="station-map-count">Carregando pontos...</span>
+        </div>
+    </div>
+
+    {# Toolbar controls are data-driven by the summary map payload. Only the
+       state/station options are rebuilt em JS, while the scope controls below
+       stay intentionally static. #}
+    <div class="station-map-toolbar">
+        <div class="station-map-filter">
+            <label class="station-map-field-label" for="station-map-state-filter">Estado</label>
+            <div class="station-map-select-wrap">
+                <select id="station-map-state-filter">
+                    <option value="">Todos os estados</option>
+                </select>
+            </div>
+        </div>
+        <div class="station-map-filter">
+            <label class="station-map-field-label" for="station-map-site-filter">Estação</label>
+            <div class="select-shell wf-combobox">
+                {# This is not a native select. The JS turns it into a
+                   searchable combobox so users can find a point by station or
+                   geography without downloading a massive option list first. #}
+                <input
+                    type="text"
+                    id="station-map-site-filter"
+                    class="form-control wf-select-input"
+                    placeholder="Todas as estações"
+                    autocomplete="off"
+                >
+                <div id="station-map-site-menu" class="wf-select-menu" hidden></div>
+            </div>
+        </div>
+        <div id="station-map-theme-menu" class="station-map-theme-menu" hidden>
+            <label class="station-map-field-label" for="station-map-theme-select">Tema do mapa</label>
+            <div class="station-map-select-wrap">
+                <select id="station-map-theme-select">
+                    <option value="classic">Clássico</option>
+                    <option value="light">Claro</option>
+                    <option value="dark">Escuro</option>
+                    <option value="satellite">Satélite</option>
+                </select>
+            </div>
+        </div>
+        <div class="station-map-filter">
+            <label class="station-map-field-label" for="station-map-status-filter">Status</label>
+            <div class="station-map-select-wrap">
+                <select id="station-map-status-filter">
+                    <option value="all">Todos</option>
+                    <option value="online_only">Apenas online</option>
+                    <option value="offline_only">Apenas offline</option>
+                </select>
+            </div>
+        </div>
+        <div class="station-map-filter">
+            <label class="station-map-field-label" for="station-map-locality-filter">Localidades</label>
+            <div class="station-map-select-wrap">
+                <select id="station-map-locality-filter">
+                    <option value="include_history">Todas</option>
+                    <option value="current_only">Apenas atuais</option>
+                    <option value="historical_only">Apenas históricas</option>
+                </select>
+            </div>
+        </div>
+        <div class="station-map-filter station-map-filter-period">
+            <div class="station-map-filter-head">
+                <label class="station-map-field-label" for="station-map-start-date">Período observado</label>
+                <button
+                    type="button"
+                    id="station-map-clear-filters"
+                    class="station-map-clear-button"
+                    disabled
+                >
+                    Limpar filtros
+                </button>
+            </div>
+            <div class="station-map-date-range">
+                <div class="station-map-date-control">
+                    <input
+                        type="text"
+                        id="station-map-start-date"
+                        class="station-map-date-input"
+                        aria-label="Data inicial do mapa"
+                        placeholder="dd/mm/aaaa"
+                        maxlength="10"
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                    <div class="station-map-date-picker-wrap">
+                        <span class="station-map-date-picker-button" aria-hidden="true">
+                            <i class="fa fa-calendar-o"></i>
+                        </span>
+                        <input
+                            type="date"
+                            id="station-map-start-date-native"
+                            class="station-map-date-native-picker"
+                            aria-label="Abrir calendário da data inicial"
+                        >
+                    </div>
+                </div>
+                <div class="station-map-date-control">
+                    <input
+                        type="text"
+                        id="station-map-end-date"
+                        class="station-map-date-input"
+                        aria-label="Data final do mapa"
+                        placeholder="dd/mm/aaaa"
+                        maxlength="10"
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                    <div class="station-map-date-picker-wrap">
+                        <span class="station-map-date-picker-button" aria-hidden="true">
+                            <i class="fa fa-calendar-o"></i>
+                        </span>
+                        <input
+                            type="date"
+                            id="station-map-end-date-native"
+                            class="station-map-date-native-picker"
+                            aria-label="Abrir calendário da data final"
+                        >
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Leaflet mounts the interactive map into this container. Point data comes
+       from `/api/map/stations`, while popup details are lazy-loaded per site.
+       The hover panel sits as a sibling inside the wrap so it can overflow the
+       map without being clipped by Leaflet's internal popup pane. #}
+    <div class="station-map-wrap">
+        <div
+            id="station-map"
+            data-can-manage-tasks="{{ 'true' if current_user.role in ('admin', 'developer') else 'false' }}"
+        ></div>
+        <div id="station-hover-panel" class="station-hover-panel" hidden></div>
+    </div>
+
+    {# The legend is filled dynamically so only marker states present in the
+       current filtered view are shown. #}
+    <div id="station-map-legend" class="map-legend" hidden></div>
+</div>
+
+{# The module grid is intentionally hand-curated instead of generated from a
+   registry because each card also carries copy and loading messaging. #}
+<div class="module-grid">
+
+    <!-- ======================= SPECTRUM ======================= -->
+    <div>
+        <a href="{{ url_for('spectrum.spectrum') }}" class="module-link" data-loading-message="Abrindo consulta de arquivos...">
+            <div class="card background-neutral-0 padding-l border-radius-m module-card">
+
+                <div class="display-flex align-items-center gap-m">
+
+                    <div class="module-icon text-primary">
+                        <i class="fa fa-search"></i>
+                    </div>
+
+                    <div>
+                        <div class="font-semi-bold">
+                            Arquivos
+                        </div>
+                        <div class="font-size-s text-neutral-6 margin-top-xs module-description">
+                            Pesquisa, paginação e download de espectros coletados.
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </a>
+    </div>
+
+    <!-- ======================= HOST ======================= -->
+    <div>
+        <a href="{{ url_for('server.server') }}" class="module-link" data-loading-message="Carregando panorama da máquina virtual...">
+            <div class="card background-neutral-0 padding-l border-radius-m module-card">
+
+                <div class="display-flex align-items-center gap-m">
+
+                    <div class="module-icon text-primary">
+                        <i class="fa fa-dashboard"></i>
+                    </div>
+
+                    <div>
+                        <div class="font-semi-bold">
+                            Panorama do Servidor
+                        </div>
+                        <div class="font-size-s text-neutral-6 margin-top-xs module-description">
+                            Consolidado global, infraestrutura compartilhada e visão agregada das estações.
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </a>
+    </div>
+
+    <!-- ======================= HOST ======================= -->
+    <div>
+        <a href="{{ url_for('host.host') }}" class="module-link" data-loading-message="Abrindo consulta de host...">
+            <div class="card background-neutral-0 padding-l border-radius-m module-card">
+
+                <div class="display-flex align-items-center gap-m">
+
+                    <div class="module-icon text-primary">
+                        <i class="fa fa-server"></i>
+                    </div>
+
+                    <div>
+                        <div class="font-semi-bold">
+                            Estações
+                        </div>
+                        <div class="font-size-s text-neutral-6 margin-top-xs module-description">
+                            Estatísticas operacionais e estado dos nós RF.Fusion.
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </a>
+    </div>
+
+    {% if current_user.role %}
+    <!-- ======================= TASKS ======================= -->
+    <div>
+        <a href="{{ url_for('tasks.task_workspace') }}" class="module-link" data-loading-message="Abrindo tarefas...">
+            <div class="card background-neutral-0 padding-l border-radius-m module-card">
+
+                <div class="display-flex align-items-center gap-m">
+
+                    <div class="module-icon text-primary">
+                        <i class="fa fa-tasks"></i>
+                    </div>
+
+                    <div>
+                        <div class="font-semi-bold">
+                            Tarefas
+                        </div>
+                        <div class="font-size-s text-neutral-6 margin-top-xs module-description">
+                            Criação, acompanhamento e operação das filas de tarefas.
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- ======================= ALARMS ======================= -->
+    <div>
+        <a href="{{ url_for('alarms.alarms_dashboard') }}" class="module-link" data-loading-message="Consultando alarmes...">
+            <div class="card background-neutral-0 padding-l border-radius-m module-card">
+
+                <div class="display-flex align-items-center gap-m">
+
+                    <div class="module-icon text-primary">
+                        <i class="fa fa-bell"></i>
+                    </div>
+
+                    <div>
+                        <div class="font-semi-bold">
+                            Alarmes
+                        </div>
+                        <div class="font-size-s text-neutral-6 margin-top-xs module-description">
+                            Problemas ativos das estações e serviços monitorados.
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </a>
+    </div>
+
+    {% if current_user.role %}
+    <!-- ======================= HOST CONFIGURATION ======================= -->
+    <div>
+        <a href="{{ url_for('configuration.configuration_dashboard') }}" class="module-link" data-loading-message="Abrindo configurações...">
+            <div class="card background-neutral-0 padding-l border-radius-m module-card">
+
+                <div class="display-flex align-items-center gap-m">
+
+                    <div class="module-icon text-primary">
+                        <i class="fa fa-sliders"></i>
+                    </div>
+
+                    <div>
+                        <div class="font-semi-bold">
+                            Configurações
+                        </div>
+                        <div class="font-size-s text-neutral-6 margin-top-xs module-description">
+                            Macros do Zabbix por template e por estação, com indicação de sobrescritas.
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </a>
+    </div>
+
+    <!-- ======================= USERS ======================= -->
+    <div>
+        <a href="{{ url_for('users.user_directory') }}" class="module-link" data-loading-message="Abrindo administração de usuários...">
+            <div class="card background-neutral-0 padding-l border-radius-m module-card">
+
+                <div class="display-flex align-items-center gap-m">
+
+                    <div class="module-icon text-primary">
+                        <i class="fa fa-users"></i>
+                    </div>
+
+                    <div>
+                        <div class="font-semi-bold">
+                            Usuários
+                        </div>
+                        <div class="font-size-s text-neutral-6 margin-top-xs module-description">
+                            Consulta de identidades e administração de privilégios de acesso.
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </a>
+    </div>
+
+    {% endif %}
+
+    {% if current_user.email %}
+    <div>
+        <a href="{{ url_for('upload.upload_page') }}" class="module-link" data-loading-message="Abrindo upload...">
+            <div class="card background-neutral-0 padding-l border-radius-m module-card">
+                <div class="display-flex align-items-center gap-m">
+                    <div class="module-icon text-primary">
+                        <i class="fa fa-cloud-upload" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <div class="font-semi-bold">Upload</div>
+                        <div class="font-size-s text-neutral-6 margin-top-xs module-description">
+                            Envio de arquivos do computador para o repositório do servidor.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+{# Leaflet is loaded only on this page because the station map is the only
+   index-specific interactive dependency. Page behavior then lives in the
+   dedicated static controller instead of inline script. #}
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+></script>
+<script id="station-map-initial-payload" type="application/json">{{ {'points': initial_map_points}|tojson }}</script>
+<script src="{{ url_for('static', filename='js/index_map_access.js', v='20261105-combobox') }}"></script>
+{% endblock %}
